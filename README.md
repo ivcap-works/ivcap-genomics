@@ -29,28 +29,6 @@ containing `reports`. Use
 `GenomeAccession.for_ncbi_accession("GCF_018294505.1")` to fetch a summary
 directly from NCBI; import-time population of this metadata is not yet wired up.
 
-## Layout
-
-This standalone package uses a `src/` layout and lives alongside the other
-IVCAP Python SDKs:
-
-```text
-ivcap_genomics/
-  pyproject.toml
-  README.md
-  AGENTS.md
-  docs/
-  Makefile
-  scripts/
-  src/ivcap_genomics/
-  tests/
-```
-
-The off-target service consumes this package through a staged local Poetry
-dependency: run `make sync-genomics` from the off-target service checkout
-before installing its dependencies, or use `make docker-build` to stage it
-automatically. Generated NCBI downloads are not packaged.
-
 ## Installation
 
 From the package directory:
@@ -93,9 +71,27 @@ def first_fasta_header(jobCtxt, dataset_urn: str) -> str:
 Keep file access inside the `ExitStack`: a materialized path may be temporary.
 To read an annotation or generated index instead, use `genome-annotation` or
 `genome-reference-index`. See [Using genome datasets](docs/docs/using-genomes.md)
-for the role table, `DATASET_DIR`, and `SCRATCH_DIR`. To create a dataset from
-NCBI, see [Importing genomes](docs/docs/importing-genomes.md). For uploading
-your own files as artifacts, see the `ivcap-client`
+for the role table, `DATASET_DIR`, and `SCRATCH_DIR`.
+
+## Import or upload a genome dataset
+
+Start with a source-only draft, such as
+[`examples/GCF-000001735.4.json`](examples/GCF-000001735.4.json). Its entries
+identify an NCBI accession and the roles `genome-reference`,
+`genome-annotation`, and `genome-report`. From the repository root:
+
+```sh
+poetry run python scripts/import-genome.py examples/GCF-000001735.4.json
+```
+
+This **downloads and prepares** the genome; it is not a validation-only
+command. The script uses local IVCAP storage (by default
+`examples/ivcap-artifacts/`), **not** a remote platform. With the example's
+`entity` field, it also attaches the resolved dataset aspect locally. The
+resulting entries have artifact/aspect URNs ready for the reading workflow.
+For platform uploads, custom sources, and details of the import process, see
+[Importing genomes](docs/docs/importing-genomes.md). For uploading your own
+files as artifacts, see `ivcap-client`'s
 [Uploading Files guide](https://ivcap-works.github.io/ivcap-client-sdk-python/guides/artifacts/#uploading-files).
 
 ## Development
@@ -127,32 +123,6 @@ make publish
 This builds fresh wheel and source distributions and uploads them to PyPI.
 Publishing is irreversible for a given version; run `make test` and `make lint`
 first. Use `make build` to create the distributions without uploading.
-
-Validate a dataset file:
-
-```sh
-poetry run python scripts/import-genome.py path/to/dataset.json
-```
-
-The script reports schema validation errors on stderr when the input does not conform to `DatasetAspect`.
-For NCBI imports, `original_source` needs only `download_mathod` and `ncbi:accession`; the importer derives `source` and the URL from the entry's `role` (`genome-annotation`, `genome-reference`, or `genome-report`). Generic sources still require explicit `source` and `url`. The completed dataset output includes the derived values. Import roles are unchanged in the output; compression is indicated by `content_encoding`.
-The `genome-report` entry is stored as an IVCAP aspect under `urn:ivcap:schema:ncbi.assembly-data-report.1` and returns an `aspect_urn`; FASTA and GFF entries remain artifacts. Cached report entries reuse the aspect on rerun.
-Set a top-level `entity` URN in the input file to also store the resolved dataset as a `urn:ivcap:schema:dataset.1` aspect under that entity. The genome-report aspect is stored under the same genome entity; the input `entity` identifies where the aspect is attached and is not a dataset `label`.
-NCBI bundle entries are uploaded as gzip files (`.gz`) when their extracted member is uncompressed; already gzipped members are left unchanged. With `CACHE_DIR` set, earlier NCBI processed-entry manifests are bypassed once to apply this policy without re-downloading a valid cached bundle.
-NCBI imports preserve entry titles from the input dataset; artifact filenames retain the file extension used for materialization and sidecar lookup.
-An imported NCBI `genome-reference` entry also produces a `genome-reference-index` entry (`.fna.fai.gz`, `content_encoding: gzip`) built from the uncompressed FASTA layout. Its `metadata["reference-genome"]` contains the FASTA entry's label. The downloader returns both entries, and its cache manifest retains both on reruns. `NCBI_IMPORT_ROLES` and `SUPPORTED_GENOME_ROLES` in `ivcap_genomics` list the canonical role names.
-For large extracted NCBI files, gzip progress is logged about every 10 seconds as a percentage of the uncompressed file, followed by a completion message.
-FASTA index creation also logs bytes scanned and percentage about every 10 seconds, with a final 100% message.
-Set `NCBI_GZIP_LEVEL` to an integer from `0` to `9` to control compression (default: `6`; `9` compresses more slowly). With `CACHE_DIR`, each level has its own processed-entry manifest so changing the level reprocesses the cached source bundle. Uploaded artifact names also include the gzip level so local runs retain both versions for comparison.
-
-To generate a `.fai` sidecar for a local **uncompressed** `.fna`:
-
-```python
-from pathlib import Path
-from ivcap_genomics import build_fai
-
-index = build_fai(Path("reference.fna"))  # writes reference.fna.fai
-```
 
 ## Going deeper
 

@@ -28,6 +28,14 @@ published documentation.
   `from_report`. `for_ncbi_accession` fetches from NCBI.
 - `build_fai` requires uncompressed FASTA. `local_genome` expects IVCAP URNs,
   not raw NCBI accession strings; keep file usage inside its context manager.
+- Extending imports? See [Add a source or preparation handler](importing-genomes.md#add-a-source-or-preparation-handler)
+  and the root [AGENTS.md](https://github.com/ivcap-works/ivcap-genomics/blob/main/AGENTS.md):
+  register an `NCBIRoleHandler` for new NCBI bundle roles; use a custom
+  `DatasetLoader`/downloader for other sources or authenticated downloads.
+  The role handler runs *after* the download, so it cannot add auth headers.
+  For custom extraction, gzip policies, or additional indexes, extend the
+  downloader's processing/derived-entry hooks and invalidate stale cache
+  manifests. Test with local fixtures, not live NCBI.
 
 See [Importing genomes](importing-genomes.md) and
 [Using genomes](using-genomes.md) for complete examples. Run `make test`,

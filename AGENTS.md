@@ -61,6 +61,50 @@ report and an `entity`, they must match. Never treat a bare `GCF_...` string as
 `local_genome`'s `accession_urn`: that argument expects an IVCAP aspect/entity
 URN or an artifact URN. `fasta_urn` wins when both arguments are supplied.
 
+## Extend source downloads and preparation
+
+- A draft entry's `original_source` selects an `ivcap_client.DatasetLoader`.
+  Define `matches(raw_source)` to recognize it; optional
+  `prepare_source(raw_source, role)` fills/validates fields *before*
+  `OriginalSource` validation; `downloader` constructs a downloader with the
+  IVCAP client. Pass loaders in priority order to `resolve_dataset` (the first
+  match wins; otherwise the generic downloader handles the URL). See
+  `NCBI_DATASET_LOADER` in `src/ivcap_genomics/dataset_loader.py` and the
+  [client SDK documentation](https://ivcap-works.github.io/ivcap-client-sdk-python/)
+  (dataset guide: `../ivcap-client-sdk-python/docs/docs/guides/datasets.md`
+  in a sibling checkout).
+- For a new NCBI import role, implement `NCBIRoleHandler` in
+  `src/ivcap_genomics/ncbi.py` with `role`, `source_url(accession)`,
+  `extract(entry, bundle_path, extract_root, logging) -> Path` and
+  `rewrite(entry, upload_path, replacement, logging) -> DatasetEntry`.
+  Register via `NCBIDownloader.register_role_handler(handler)`; unregister in
+  tests to avoid leaking a global registration. `extract` selects/unwraps the
+  downloaded bundle member (built-in handlers consult the NCBI dataset catalog).
+  `rewrite` assigns file type, MIME type, content encoding, and preserves the
+  input role in the output. Update role constants/consumer selectors if the
+  new role is intended to be supported generally.
+- A role handler is called *after* the inherited downloader fetches bytes;
+  it cannot attach credentials to that request. For authenticated sources,
+  supply a custom loader/downloader which authenticates its request (including
+  optional size probes); do not embed credentials in source URLs or dataset
+  aspects. The generic downloader uses an unauthenticated URL request.
+- `NCBIDownloader._select_upload_path` calls the handler's `extract`, gzips
+  non-gzip files, and builds an uncompressed `.fai` for the built-in FASTA
+  role. `_publish_entry` turns the built-in report into an aspect;
+  `_derived_entries` uploads the compressed FASTA index and attaches
+  `metadata["reference-genome"]` pointing to the primary entry's label.
+  These branches are keyed to built-in roles: registering a new role does not
+  automatically add indexes or custom wrangling. Subclass/override the
+  preparation, publication, or derived-entry hooks when the workflow needs
+  extra extraction, alternate compression, or additional output files.
+  Keep generated entry roles independent of encoding; set `content_encoding`.
+- Processed-entry manifests can skip preparation on reruns. Change the
+  downloader's `_cache_identity()` (and any special manifest key) when output
+  semantics change. Test with local ZIP fixtures or mocked responses, including
+  fresh and cached paths, bad role/auth cases, metadata, and derived entries;
+  never require live NCBI in unit tests. See
+  [Importing genomes](docs/docs/importing-genomes.md) for the user workflow.
+
 ## Side effects and validation
 
 - `scripts/import-genome.py` and `resolve_dataset` may download large NCBI files

@@ -87,6 +87,15 @@ returns any non-fatal warnings. `build_fai(path)` requires an **uncompressed**
 FASTA and writes `<path>.fai`; it rejects malformed records and inconsistent
 line wrapping. The `GenomeDataset` methods wrap these helpers.
 
+For a local **uncompressed** FASTA, create a `.fai` index directly:
+
+```python
+from pathlib import Path
+from ivcap_genomics import build_fai
+
+index = build_fai(Path("reference.fna"))  # writes reference.fna.fai
+```
+
 ## Summarize an assembly report
 
 ```python
