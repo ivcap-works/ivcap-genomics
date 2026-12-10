@@ -306,6 +306,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#publish-to-ivcap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Publish to IVCAP
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#add-a-source-or-preparation-handler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add a source or preparation handler
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -416,6 +438,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#publish-to-ivcap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Publish to IVCAP
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#add-a-source-or-preparation-handler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add a source or preparation handler
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -446,7 +490,11 @@ can consume substantial disk space. The script uses <code>IVCAP.local()</code>; 
 it stores artifacts and aspects in <code>ivcap-artifacts/</code> beside the input JSON
 (<code>examples/ivcap-artifacts/</code> for the command above). Set <code>IVCAP_LOCAL_DIR</code> to
 choose another storage directory. Set <code>CACHE_DIR</code> to reuse downloaded bundles
-and processed entries on later runs, and <code>LOG_LEVEL</code> to control logging.</p>
+and processed entries on later runs, and <code>LOG_LEVEL</code> to control logging.
+The command resolves and validates the dataset, prints the result, and attaches
+it as a local dataset aspect when the draft supplies <code>entity</code>; it does <strong>not</strong>
+upload to a remote IVCAP deployment. To upload to a platform, use a configured
+client instead (see <a href="#publish-to-ivcap">Publish to IVCAP</a>).</p>
 <h2 id="draft-format">Draft format</h2>
 <p>The checked-in <code>examples/GCF-000001735.4.json</code> shows all three
 supported NCBI import roles. A smaller draft can contain just one entry:</p>
@@ -513,9 +561,78 @@ that genome entity independently of the dataset aspect.</p>
 <p><code>NCBI_GZIP_LEVEL</code> accepts <code>0</code>–<code>9</code> (default <code>6</code>). With <code>CACHE_DIR</code>, changing the
 level reprocesses the cached bundle; the level is included in artifact names.
 Large downloads, gzip, and FASTA indexing report progress through logging.</p>
-<p>For programmatic imports, use <code>ivcap_client.resolve_dataset(draft, ivcap,
-loaders=[NCBI_DATASET_LOADER])</code> from <code>ivcap_genomics.dataset_loader</code>. Publishing
-the resolved dataset aspect remains an explicit <code>ivcap.add_aspect(...)</code> step.</p>
+<h2 id="publish-to-ivcap">Publish to IVCAP</h2>
+<p>For a deployment, use a configured <code>ivcap_client.IVCAP()</code> (with platform URL and
+credentials), not the CLI's local client. For example:</p>
+<pre><code class="language-python">import json
+from pathlib import Path
+
+from ivcap_client import IVCAP, resolve_dataset
+from ivcap_genomics.dataset_loader import NCBI_DATASET_LOADER
+
+draft = json.loads(Path(&quot;examples/GCF-000001735.4.json&quot;).read_text())
+entity = draft.pop(&quot;entity&quot;)  # CLI-only field, not part of DatasetAspect
+ivcap = IVCAP()  # configure for your deployment
+dataset = resolve_dataset(draft, ivcap, loaders=[NCBI_DATASET_LOADER])
+aspect = ivcap.add_aspect(
+    entity=entity,
+    aspect=dataset.model_dump(by_alias=True, exclude_none=True, mode=&quot;json&quot;),
+    schema=dataset.schema_,
+)
+print(aspect.id)
+</code></pre>
+<p>Resolution downloads/prepares sources and uploads artifacts; the NCBI report
+handler also creates its report aspect. <code>resolve_dataset</code> <strong>does not</strong> publish
+the dataset aspect: the <code>add_aspect</code> call does that. Ensure <code>entity</code> matches
+<code>urn:sciansa:genome:&lt;accession&gt;</code> when including a <code>genome-report</code> entry. For
+uploading existing files directly, see the <code>ivcap-client</code>
+<a href="https://ivcap-works.github.io/ivcap-client-sdk-python/guides/artifacts/#uploading-files">Uploading Files guide</a>.</p>
+<h2 id="add-a-source-or-preparation-handler">Add a source or preparation handler</h2>
+<p>These are extension points for <strong>library developers</strong>, not extra fields a
+dataset user needs to supply:</p>
+<ol>
+<li>For a new source, create an <code>ivcap_client.DatasetLoader</code> with <code>matches</code>
+   to recognize its raw <code>original_source</code>, optional <code>prepare_source(source,
+   role)</code> to fill/validate the URL before model validation, and a <code>downloader</code>
+   factory. Supply it to <code>resolve_dataset(..., loaders=[your_loader,
+   NCBI_DATASET_LOADER])</code>; the first matching loader wins, otherwise the
+   generic URL downloader is used. For NCBI the existing loader lives in
+   <code>ivcap_genomics.dataset_loader</code> and recognizes <code>ncbi-datasets</code> and
+   <code>ncbi-report</code>.</li>
+<li>For another <strong>NCBI role</strong>, implement the <code>NCBIRoleHandler</code> protocol in
+   <code>ivcap_genomics.ncbi</code>: define <code>role</code>, <code>source_url(accession)</code>,
+   <code>extract(entry, bundle_path, extract_root, logging) -&gt; Path</code>, and
+   <code>rewrite(entry, upload_path, replacement, logging) -&gt; DatasetEntry</code>.
+   Register with <code>NCBIDownloader.register_role_handler(handler)</code>. Match the
+   draft and output role, and set <code>type</code>, <code>content_type</code>, and
+   <code>content_encoding</code> on the replacement. <code>extract</code> can select a member of a
+   downloaded ZIP (the built-in handlers use the NCBI dataset catalog).</li>
+<li><strong>Authentication is not supplied by a role handler.</strong> The inherited client
+   downloader probes/downloads the source URL <em>before</em> calling <code>extract</code> or
+   <code>rewrite</code>. If a source requires authorization headers, implement a custom
+   downloader and loader that supply those headers during the actual request
+   (including any size probe); do not put secrets in <code>original_source.url</code> or
+   printed dataset metadata. The generic client downloader uses a plain URL
+   request; setting <code>source_url</code> alone does not authenticate it.</li>
+<li><code>NCBIDownloader._select_upload_path</code> performs extraction and gzips files
+   not already compressed. It builds an uncompressed FASTA index first;
+   <code>_derived_entries</code> compresses/uploads the index as a separate
+   <code>genome-reference-index</code> entry with <code>metadata["reference-genome"]</code> pointing
+   to the primary FASTA label. The FASTA and report branches here are keyed
+   to the built-in roles: for different transformations, compression policies,
+   extra indexes, or multiple output files, subclass the downloader and
+   override the relevant preparation/derived-entry hooks. Do not assume
+   registering a handler alone will generate new sidecars.</li>
+</ol>
+<p>Test custom downloads with a local fixture or mocked transport (no live NCBI
+request); verify input/output roles, source metadata, artifact/aspect URNs,
+content encoding, derived entries, and cache reuse. When changing processing,
+bump the downloader's cache identity so old processed-entry manifests do not
+silently reuse stale output. For the generic loader/downloader contracts and
+more examples, see the <code>ivcap-client</code>
+<a href="https://ivcap-works.github.io/ivcap-client-sdk-python/">documentation</a>
+and its dataset guide at
+<code>../ivcap-client-sdk-python/docs/docs/guides/datasets.md</code> in a sibling checkout.</p>
 
 
 

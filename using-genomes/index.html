@@ -588,6 +588,12 @@ raises <code>ValueError</code> on size, line-width, or disallowed ambiguity, oth
 returns any non-fatal warnings. <code>build_fai(path)</code> requires an <strong>uncompressed</strong>
 FASTA and writes <code>&lt;path&gt;.fai</code>; it rejects malformed records and inconsistent
 line wrapping. The <code>GenomeDataset</code> methods wrap these helpers.</p>
+<p>For a local <strong>uncompressed</strong> FASTA, create a <code>.fai</code> index directly:</p>
+<pre><code class="language-python">from pathlib import Path
+from ivcap_genomics import build_fai
+
+index = build_fai(Path(&quot;reference.fna&quot;))  # writes reference.fna.fai
+</code></pre>
 <h2 id="summarize-an-assembly-report">Summarize an assembly report</h2>
 <pre><code class="language-python">from ivcap_genomics import GenomeAccession
 
