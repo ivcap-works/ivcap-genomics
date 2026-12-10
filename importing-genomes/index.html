@@ -449,14 +449,14 @@ choose another storage directory. Set <code>CACHE_DIR</code> to reuse downloaded
 and processed entries on later runs, and <code>LOG_LEVEL</code> to control logging.</p>
 <h2 id="draft-format">Draft format</h2>
 <p>The checked-in <code>examples/GCF-000001735.4.json</code> shows all three
-supported NCBI input roles. A smaller draft can contain just one entry:</p>
+supported NCBI import roles. A smaller draft can contain just one entry:</p>
 <pre><code class="language-json">{
   &quot;entity&quot;: &quot;urn:sciansa:genome:GCF_000001735.4&quot;,
   &quot;title&quot;: &quot;Arabidopsis thaliana genome&quot;,
   &quot;entries&quot;: [
     {
       &quot;label&quot;: &quot;arabidopsis-fasta&quot;,
-      &quot;role&quot;: &quot;genome-fasta&quot;,
+      &quot;role&quot;: &quot;genome-reference&quot;,
       &quot;original_source&quot;: {
         &quot;download_mathod&quot;: &quot;ncbi-datasets&quot;,
         &quot;ncbi:accession&quot;: &quot;GCF_000001735.4&quot;
@@ -475,18 +475,18 @@ dataset model.</p>
 <table>
 <thead>
 <tr>
-<th>Input role</th>
+<th>Input and output role</th>
 <th>Resolved result</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>genome-fasta</code></td>
-<td>Gzipped FASTA artifact (<code>reference-fasta-gzip</code>, <code>compressed-reference-genome</code>) <strong>and</strong> a gzipped <code>.fai</code> artifact (<code>fasta-index-gzip</code>, <code>compressed-fasta-index</code>)</td>
+<td><code>genome-reference</code></td>
+<td>Gzipped FASTA artifact (<code>reference-fasta-gzip</code>, <code>content_encoding: gzip</code>) <strong>and</strong> a gzipped <code>.fai</code> artifact (<code>fasta-index-gzip</code>, <code>genome-reference-index</code> role, <code>content_encoding: gzip</code>)</td>
 </tr>
 <tr>
-<td><code>genome-gff</code></td>
-<td>Gzipped GFF3 artifact (<code>gff</code>, <code>genome-annotation</code>)</td>
+<td><code>genome-annotation</code></td>
+<td>Gzipped GFF3 artifact (<code>gff</code>, <code>content_encoding: gzip</code>)</td>
 </tr>
 <tr>
 <td><code>genome-report</code></td>
@@ -494,8 +494,14 @@ dataset model.</p>
 </tr>
 </tbody>
 </table>
+<p>Role names never encode compression; consult <code>content_encoding</code> instead. The
+public <code>NCBI_IMPORT_ROLES</code> and <code>SUPPORTED_GENOME_ROLES</code> constants list the
+recognized roles. Unknown NCBI import roles fail with a list of available
+handlers before downloading. Changes to the import roles invalidate processed
+entry caches, so re-running the importer uses the existing downloaded bundle
+to create new entries; previously published dataset aspects are not rewritten.</p>
 <p>Already gzipped NCBI bundle members are not recompressed. Entry titles from the
-draft are preserved. The index entry has <code>metadata.reference_label</code> pointing to
+draft are preserved. The index entry has <code>metadata["reference-genome"]</code> pointing to
 the FASTA entry's label. The importer checks that the report accession matches
 the requested accession.</p>
 <p>An optional top-level <code>entity</code> attaches the completed dataset as an aspect

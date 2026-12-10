@@ -334,13 +334,41 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#service-inputs" class="md-nav__link">
+  <a href="#access-a-genome-file-in-a-service" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Service inputs
+        Access a genome file in a service
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Access a genome file in a service">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#defined-roles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Defined roles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mounted-datasets-and-scratch-space" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mounted datasets and scratch space
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -428,13 +456,41 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#service-inputs" class="md-nav__link">
+  <a href="#access-a-genome-file-in-a-service" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Service inputs
+        Access a genome file in a service
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Access a genome file in a service">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#defined-roles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Defined roles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mounted-datasets-and-scratch-space" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mounted datasets and scratch space
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -456,8 +512,45 @@
 
 
 <h1 id="using-genome-datasets">Using genome datasets</h1>
-<p><code>ivcap_client</code> owns the generic dataset schema and materialization. This package
-adds selectors and validation for genome entries.</p>
+<p>An IVCAP <strong>dataset aspect</strong> (<code>urn:ivcap:schema:dataset.1</code>) groups entries under
+one entity. Each entry has a stable <code>label</code> and a <code>role</code> describing its purpose.
+A resolved entry references either an <code>artifact_urn</code> (a file you can
+materialize) or an <code>aspect_urn</code> (metadata you can read, but not materialize as a
+file). Entries may also specify <code>type</code>, <code>content_encoding</code>, <code>dataset_path</code>, and
+<code>metadata</code>. For example, a genome dataset can hold a reference FASTA artifact,
+an annotation artifact, a generated index artifact, and a report aspect.</p>
+<p><code>ivcap-client</code> provides <code>DatasetAspect</code>, <code>DatasetEntry</code>, and
+<code>DatasetCollection</code> for this generic structure; <code>ivcap-genomics</code> adds genome
+roles, selectors, and service helpers. <strong>Import drafts</strong> with only
+<code>original_source</code> are not resolved datasets: <a href="../importing-genomes/">import them</a>
+before trying to access their files. Dataset aspects are stored under entity
+URNs, but the aspect has its own <code>urn:ivcap:aspect:...</code> identifier. If an entity
+has multiple dataset aspects, choose the specific aspect URN.</p>
+<p>To load an aspect already stored on IVCAP, use the client SDK; loading metadata
+does not download any of its files:</p>
+<pre><code class="language-python">from ivcap_client import DatasetAspect, DatasetCollection, IVCAP
+from ivcap_genomics import GenomeDataset
+
+ivcap = IVCAP()  # or IVCAP.local(base_dir=&quot;/path/to/ivcap-artifacts&quot;)
+aspect = ivcap.get_aspect(&quot;urn:ivcap:aspect:&lt;uuid&gt;&quot;)
+if aspect.schema != &quot;urn:ivcap:schema:dataset.1&quot;:
+    raise ValueError(f&quot;expected a dataset aspect, got {aspect.schema}&quot;)
+dataset = DatasetAspect.model_validate(aspect.content)
+genome = GenomeDataset(DatasetCollection(dataset, ivcap))
+print([entry.label for entry in genome.reference_fastas()])
+# Accessing a file is a separate, explicit step:
+materialized = genome.materialize_reference_fasta()
+print(materialized.path)
+</code></pre>
+<p><code>DatasetCollection</code> is a client-side view of <strong>one dataset aspect</strong>, not an
+IVCAP DataFabric collection. It can list entries, filter them by role or type,
+and <code>materialize(label)</code> to obtain a local <code>Path</code> for an artifact-backed entry.
+Use the matching <code>ivcap</code> instance so its artifact URNs are accessible. For the
+full dataset schema, generic loaders, archive handling, and caching details,
+see the <a href="https://ivcap-works.github.io/ivcap-client-sdk-python/">IVCAP Client SDK documentation</a>
+(<a href="https://pypi.org/project/ivcap_client/"><code>ivcap_client</code> on PyPI</a>). In a sibling
+checkout, its dataset guide is
+<code>../ivcap-client-sdk-python/docs/docs/guides/datasets.md</code>.</p>
 <h2 id="read-and-materialize-an-existing-dataset">Read and materialize an existing dataset</h2>
 <pre><code class="language-python">from pathlib import Path
 
@@ -477,7 +570,8 @@ info, warnings = genome.validate_reference_fasta(
 )
 print(info.contigs, warnings)
 </code></pre>
-<p>Supply a <strong>resolved</strong> dataset with accessible artifacts and point <code>IVCAP.local</code>
+<p>Alternatively, validate a <strong>resolved</strong> dataset JSON file with accessible
+artifacts and point <code>IVCAP.local</code>
 at the storage directory used to import it. To use a remote platform, provide
 an appropriately configured IVCAP client instead. The source-only NCBI draft
 cannot be materialized directly. <code>GenomeDataset</code> selects by resolved FASTA
@@ -512,9 +606,111 @@ not fetch anything. <code>GenomeAccession.for_ncbi_accession(accession)</code> <
 fetch a report from NCBI. Store a summary in <code>DatasetAspect.metadata</code> if needed;
 the importer does not automatically populate that field. The full report is a
 separate aspect, not a <code>GenomeAccession</code> model.</p>
-<h2 id="service-inputs">Service inputs</h2>
+<h2 id="access-a-genome-file-in-a-service">Access a genome file in a service</h2>
+<p>In service code, use an <code>ExitStack</code> to keep materialized files available for
+the whole processing step. <code>jobCtxt</code> is the current service <code>JobContext</code> and
+<code>dataset_urn</code> is either a dataset aspect URN (<code>urn:ivcap:aspect:...</code>) or an
+entity URN with <strong>exactly one</strong> <code>urn:ivcap:schema:dataset.1</code> aspect:</p>
+<pre><code class="language-python">from contextlib import ExitStack
+
+from ivcap_genomics import as_local_genomics_file
+
+with ExitStack() as files:
+    path, meta = files.enter_context(
+        as_local_genomics_file(jobCtxt, dataset_urn, &quot;genome-reference&quot;)
+    )
+    # meta is the selected DatasetEntry, not the dataset's metadata dictionary.
+    print(path, meta.label, meta.artifact_urn, meta.content_encoding)
+
+    annotation_path, annotation_entry = files.enter_context(
+        as_local_genomics_file(jobCtxt, dataset_urn, &quot;genome-annotation&quot;)
+    )
+    # Consume both files before leaving the ExitStack.
+    print(annotation_path, annotation_entry.role)
+</code></pre>
+<p><code>as_local_genomics_file</code> selects <strong>one</strong> entry by its exact role, returns
+<code>(path: Path, meta: DatasetEntry)</code>, and emits a <code>load-genome</code> event. The entry
+contains the artifact URN, label, content encoding, and its own <code>metadata</code>.
+Files may be temporary, so use their paths inside the <code>ExitStack</code>. Missing or
+duplicate roles raise <code>InputError</code>; unknown role names list the supported
+roles (custom roles still work if present in the dataset). An aspect-only
+entry such as <code>genome-report</code> cannot be materialized as a file. Use an
+explicit dataset aspect URN if the entity has multiple dataset aspects.
+An index is a separate entry: use <code>genome-reference-index</code> to retrieve it
+explicitly. Unlike <code>GenomeDataset.materialize_reference_fasta()</code>, this helper
+does not copy the index beside the FASTA.</p>
+<h3 id="defined-roles">Defined roles</h3>
+<p>These names are exported in <code>SUPPORTED_GENOME_ROLES</code> from <code>ivcap_genomics</code>.
+The first three are also the NCBI import roles (<code>NCBI_IMPORT_ROLES</code>); their
+names stay the same in input drafts and resolved datasets.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Meaning</th>
+<th>NCBI importer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>genome-reference</code></td>
+<td>Reference FASTA</td>
+<td>Input and output</td>
+</tr>
+<tr>
+<td><code>genome-annotation</code></td>
+<td>GFF3 annotation</td>
+<td>Input and output</td>
+</tr>
+<tr>
+<td><code>genome-report</code></td>
+<td>Assembly report <strong>aspect</strong>, not a file</td>
+<td>Input and output</td>
+</tr>
+<tr>
+<td><code>genome-reference-index</code></td>
+<td>Generated FASTA <code>.fai</code> sidecar; <code>metadata["reference-genome"]</code> is the FASTA entry's label</td>
+<td>Generated output</td>
+</tr>
+<tr>
+<td><code>sequence-report</code></td>
+<td>Per-sequence report in a dataset</td>
+<td>Selector convention only</td>
+</tr>
+<tr>
+<td><code>dataset-catalog</code></td>
+<td>Dataset catalog in a dataset</td>
+<td>Selector convention only</td>
+</tr>
+</tbody>
+</table>
+<p>Roles describe <em>purpose</em>, not compression. Check <code>meta.content_encoding</code>
+(<code>"gzip"</code> for compressed entries) and <code>meta.type</code> for file-format details.
+<code>sequence-report</code> and <code>dataset-catalog</code> are recognized by <code>GenomeDataset</code>
+selectors but this package does not provide NCBI import handlers for them.</p>
+<h3 id="mounted-datasets-and-scratch-space">Mounted datasets and scratch space</h3>
+<p>The underlying <code>ivcap-client</code> <code>DatasetCollection</code> handles file retrieval:</p>
+<ul>
+<li><code>DATASET_DIR</code> may point to an existing mounted directory. If the entry has
+  <code>dataset_path</code> and the file exists <strong>inside</strong> that directory, materialization
+  uses it instead of fetching the artifact. Missing or unsafe paths fall back
+  to the entry's <code>artifact_urn</code>. Merely setting <code>DATASET_DIR</code> does not make a
+  file available unless its entry has a corresponding <code>dataset_path</code>.</li>
+<li><code>SCRATCH_DIR</code> supplies a writable root for reusing materialized artifacts
+  and extracting supported archive members. If unset, an existing <code>/scratch</code>
+  may be used. <code>as_local_genomics_file</code> only passes a scratch directory when
+  it exists; otherwise <code>DatasetCollection</code> falls back to direct artifact
+  materialization (some archive-member extraction needs scratch space).</li>
+<li><code>CACHE_DIR</code> is <strong>different</strong>: it caches NCBI downloads and processed entries
+  during dataset <em>import</em>, not service-side materialization.</li>
+</ul>
+<p>For deeper information about <code>DatasetCollection.materialize</code>, mounted paths,
+and scratch caching, refer to the <code>ivcap-client</code> documentation linked above
+(<code>../ivcap-client-sdk-python/docs/docs/guides/datasets.md</code> in a sibling checkout).</p>
 <p><code>ivcap_genomics.local_genome(jobCtxt, fasta_urn, accession_urn)</code> is a context
-manager for service code. It yields <code>(path, source)</code>; keep the file usage
+manager for the <strong>reference FASTA</strong> use case. It retains direct-FASTA artifact
+and NCBI package fallback support, and selects a preferred reference FASTA
+and its index sidecars when given a dataset. It yields <code>(path, source)</code>; keep the file usage
 <strong>inside</strong> the <code>with</code> block. <code>fasta_urn</code> takes precedence. <code>accession_urn</code>
 may be a dataset aspect URN, an entity with one dataset aspect, or a genome
 package artifact URN. It is <strong>not</strong> an NCBI accession string; import the

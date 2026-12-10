@@ -343,14 +343,18 @@
 
 
 <h1 id="agent-guide">Agent guide</h1>
-<p>The repository root <code>AGENTS.md</code> is the authoritative coding-agent reference.
+<p>The repository root <strong><a href="https://github.com/ivcap-works/ivcap-genomics/blob/main/AGENTS.md">AGENTS.md</a></strong>
+is the authoritative coding-agent reference. Read it before making changes.
 This page summarizes the most important API distinctions for readers of the
 published documentation.</p>
 <ul>
 <li>Import NCBI drafts with <code>ivcap_client.resolve_dataset(draft, ivcap,
   loaders=[NCBI_DATASET_LOADER])</code>; import <code>NCBI_DATASET_LOADER</code> from
   <code>ivcap_genomics.dataset_loader</code>.</li>
-<li>NCBI draft roles are <code>genome-fasta</code>, <code>genome-gff</code>, and <code>genome-report</code>.
+<li>NCBI draft and resolved roles are <code>genome-reference</code>, <code>genome-annotation</code>,
+  and <code>genome-report</code> (see <code>NCBI_IMPORT_ROLES</code>). The generated index uses
+  <code>genome-reference-index</code> and <code>metadata["reference-genome"]</code> holds the
+  reference FASTA entry label. Compression is in <code>content_encoding</code>, not the role.
   Keep the upstream field spelling <code>download_mathod</code>; it is not
   <code>download_method</code>.</li>
 <li>The importer creates artifacts for FASTA and GFF, an aspect for the report,
@@ -358,6 +362,11 @@ published documentation.</p>
   attach the completed dataset aspect to an entity by itself.</li>
 <li>Consume resolved datasets with <code>ivcap_client.DatasetCollection</code> and
   <code>ivcap_genomics.GenomeDataset</code>. Do not materialize an aspect-only report entry.</li>
+<li>In service code, keep <code>as_local_genomics_file(jobCtxt, dataset_urn,
+  "genome-reference")</code> inside an <code>ExitStack</code> using <code>files.enter_context(...)</code>.
+  It returns <code>(Path, DatasetEntry)</code>; <code>DATASET_DIR</code> is for mounted <code>dataset_path</code>
+  files, while <code>SCRATCH_DIR</code> caches materialized artifacts. See
+  <a href="../using-genomes/">Using genomes</a> for roles and a complete example.</li>
 <li>The report summary constructor is <code>GenomeAccession.from_ncbi_report</code>, not
   <code>from_report</code>. <code>for_ncbi_accession</code> fetches from NCBI.</li>
 <li><code>build_fai</code> requires uncompressed FASTA. <code>local_genome</code> expects IVCAP URNs,
