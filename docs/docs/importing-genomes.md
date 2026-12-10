@@ -22,7 +22,7 @@ and processed entries on later runs, and `LOG_LEVEL` to control logging.
 ## Draft format
 
 The checked-in `examples/GCF-000001735.4.json` shows all three
-supported NCBI input roles. A smaller draft can contain just one entry:
+supported NCBI import roles. A smaller draft can contain just one entry:
 
 ```json
 {
@@ -31,7 +31,7 @@ supported NCBI input roles. A smaller draft can contain just one entry:
   "entries": [
     {
       "label": "arabidopsis-fasta",
-      "role": "genome-fasta",
+      "role": "genome-reference",
       "original_source": {
         "download_mathod": "ncbi-datasets",
         "ncbi:accession": "GCF_000001735.4"
@@ -49,14 +49,21 @@ client resolver and must supply an explicit `source` and `url`. A source-only
 draft is not yet a valid `DatasetAspect`; resolve it before using the typed
 dataset model.
 
-| Input role | Resolved result |
+| Input and output role | Resolved result |
 | --- | --- |
-| `genome-fasta` | Gzipped FASTA artifact (`reference-fasta-gzip`, `compressed-reference-genome`) **and** a gzipped `.fai` artifact (`fasta-index-gzip`, `compressed-fasta-index`) |
-| `genome-gff` | Gzipped GFF3 artifact (`gff`, `genome-annotation`) |
+| `genome-reference` | Gzipped FASTA artifact (`reference-fasta-gzip`, `content_encoding: gzip`) **and** a gzipped `.fai` artifact (`fasta-index-gzip`, `genome-reference-index` role, `content_encoding: gzip`) |
+| `genome-annotation` | Gzipped GFF3 artifact (`gff`, `content_encoding: gzip`) |
 | `genome-report` | NCBI assembly report aspect (`json`, `genome-report`) under `urn:sciansa:genome:<accession>`; entry contains `aspect_urn`, not `artifact_urn` |
 
+Role names never encode compression; consult `content_encoding` instead. The
+public `NCBI_IMPORT_ROLES` and `SUPPORTED_GENOME_ROLES` constants list the
+recognized roles. Unknown NCBI import roles fail with a list of available
+handlers before downloading. Changes to the import roles invalidate processed
+entry caches, so re-running the importer uses the existing downloaded bundle
+to create new entries; previously published dataset aspects are not rewritten.
+
 Already gzipped NCBI bundle members are not recompressed. Entry titles from the
-draft are preserved. The index entry has `metadata.reference_label` pointing to
+draft are preserved. The index entry has `metadata["reference-genome"]` pointing to
 the FASTA entry's label. The importer checks that the report accession matches
 the requested accession.
 

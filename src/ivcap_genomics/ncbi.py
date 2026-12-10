@@ -19,6 +19,12 @@ from ivcap_client import DatasetEntry, DefaultDatasetEntryDownloader
 
 from .downloads import FASTA_FILE_TYPE, GFF_FILE_TYPE, _extract_ncbi_files, _human_bytes
 from .fasta import build_fai
+from .roles import (
+    GENOME_ANNOTATION,
+    GENOME_REFERENCE,
+    GENOME_REFERENCE_INDEX,
+    GENOME_REPORT,
+)
 
 GZIP_CHUNK_BYTES = 1 << 20
 GZIP_PROGRESS_INTERVAL_S = 10.0
@@ -43,7 +49,7 @@ class NCBIRoleHandler(Protocol):
 
 
 class GenomeFastaRoleHandler:
-    role = "genome-fasta"
+    role = GENOME_REFERENCE
 
     def source_url(self, accession: str) -> str:
         return NCBI_DOWNLOAD_URL.format(accession=quote(accession, safe=""), kind="GENOME_FASTA")
@@ -65,7 +71,7 @@ class GenomeFastaRoleHandler:
         updated = replacement.model_copy(
             update={
                 "title": entry.title or upload_path.name,
-                "role": "compressed-reference-genome" if is_gzip else "reference-genome",
+                "role": entry.role,
                 "type": "reference-fasta-gzip" if is_gzip else "reference-fasta",
                 "content_type": "chemical/seq-na-fasta",
                 "content_encoding": "gzip" if is_gzip else None,
@@ -82,7 +88,7 @@ class GenomeFastaRoleHandler:
 
 
 class GenomeGffRoleHandler:
-    role = "genome-gff"
+    role = GENOME_ANNOTATION
 
     def source_url(self, accession: str) -> str:
         return NCBI_DOWNLOAD_URL.format(accession=quote(accession, safe=""), kind="GENOME_GFF")
@@ -102,7 +108,7 @@ class GenomeGffRoleHandler:
         updated = replacement.model_copy(
             update={
                 "title": entry.title or upload_path.name,
-                "role": "genome-annotation",
+                "role": entry.role,
                 "type": "gff",
                 "content_type": "text/gff3",
                 "content_encoding": "gzip",
@@ -119,7 +125,7 @@ class GenomeGffRoleHandler:
 
 
 class GenomeReportRoleHandler:
-    role = "genome-report"
+    role = GENOME_REPORT
 
     def source_url(self, accession: str) -> str:
         return NCBI_REPORT_URL.format(accession=quote(accession, safe=""))
@@ -158,12 +164,12 @@ class NCBIDownloader(DefaultDatasetEntryDownloader):
 
     def _cache_identity(self) -> str:
         # Older manifests replaced descriptive titles with extracted filenames.
-        return f"{super()._cache_identity()}:fai-v3:level-{self._gzip_level()}"
+        return f"{super()._cache_identity()}:roles-v4:fai-v3:level-{self._gzip_level()}"
 
     def _entry_manifest_path(self, cache_dir: Path, entry: DatasetEntry) -> Path:
         if entry.role != GenomeReportRoleHandler.role:
             return super()._entry_manifest_path(cache_dir, entry)
-        key = self._entry_cache_key(entry, f"{super()._cache_identity()}:report-aspect-v1")
+        key = self._entry_cache_key(entry, f"{super()._cache_identity()}:roles-v4:report-aspect-v1")
         return cache_dir / f"{self._sanitize_filename(entry.label)}.{key}.entry.json"
 
     def _artifact_name(self, entry: DatasetEntry, upload_path: Path, logging: Logger) -> str:
@@ -175,6 +181,18 @@ class NCBIDownloader(DefaultDatasetEntryDownloader):
         if entry.role != GenomeReportRoleHandler.role:
             self._gzip_level()
         return super()._prepare_download(entry, logging)
+
+    def _load_cached_entries(self, cache_dir, entry, logging):
+        # A cached replacement must retain the input role as well as the new sidecar role.
+        cached = super()._load_cached_entries(cache_dir, entry, logging)
+        if cached and (cached[0].role != entry.role or (
+            entry.role == GENOME_REFERENCE
+            and (len(cached) != 2 or cached[1].role != GENOME_REFERENCE_INDEX
+                 or cached[1].metadata.get("reference-genome") != cached[0].label)
+        )):
+            logging.warning("ignoring cached entries with outdated roles for label=%s", entry.label)
+            return None
+        return cached
 
     @classmethod
     def register_role_handler(cls, handler: NCBIRoleHandler) -> None:
@@ -195,7 +213,10 @@ class NCBIDownloader(DefaultDatasetEntryDownloader):
         try:
             handler = cls._role_handlers[role]
         except KeyError as exc:
-            raise ValueError(f"NCBI downloader has no registered handler for role {role!r}") from exc
+            allowed = ", ".join(sorted(cls._role_handlers)) or "<none>"
+            raise ValueError(
+                f"NCBI downloader has no registered handler for role {role!r}; allowed roles: {allowed}"
+            ) from exc
         return handler.source_url(accession.strip())
 
     def _handler_for(self, entry: DatasetEntry) -> NCBIRoleHandler:
@@ -327,12 +348,12 @@ class NCBIDownloader(DefaultDatasetEntryDownloader):
             label=label,
             title=gz_fai.name,
             artifact_urn=artifact.id,
-            role="compressed-fasta-index",
+            role=GENOME_REFERENCE_INDEX,
             type="fasta-index-gzip",
             content_type="text/plain",
             content_encoding="gzip",
             size_bytes=gz_fai.stat().st_size,
-            metadata={"reference_label": replacement.label},
+            metadata={"reference-genome": replacement.label},
         )
         return [index]
 

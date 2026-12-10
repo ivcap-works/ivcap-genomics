@@ -8,7 +8,7 @@
     "entries": [
       {
         "type": "reference-fasta",
-        "role": "reference-genome",
+        "role": "genome-reference",
         "title": "GCF_018294505.1_IWGSC_CS_RefSeq_v2.1_genomic.fna",
         "content_type": "chemical/seq-na-fasta",
         "artifact_urn": "urn:file:///tmp/ivcap-genomics-test-fixture",
@@ -18,7 +18,7 @@
       },
       {
         "type": "fasta-index",
-        "role": "fasta-index",
+        "role": "genome-reference-index",
         "title": "GCF_018294505.1_IWGSC_CS_RefSeq_v2.1_genomic.fna.fai",
         "content_type": "text/plain",
         "artifact_urn": "urn:file:///tmp/ivcap-genomics-test-fixture",
@@ -28,7 +28,7 @@
       },
       {
         "type": "fasta-index-gzip",
-        "role": "compressed-fasta-index",
+        "role": "genome-reference-index",
         "title": "GCF_018294505.1_IWGSC_CS_RefSeq_v2.1_genomic.fna.fai.gz",
         "content_encoding": "gzip",
         "content_type": "text/plain",
@@ -39,7 +39,7 @@
       },
       {
         "type": "reference-fasta-gzip",
-        "role": "compressed-reference-genome",
+        "role": "genome-reference",
         "title": "GCF_018294505.1_IWGSC_CS_RefSeq_v2.1_genomic.fna.gz",
         "content_encoding": "gzip",
         "content_type": "chemical/seq-na-fasta",

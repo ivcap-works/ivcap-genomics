@@ -23,7 +23,7 @@ def _example_entry(tmp_path: Path) -> DatasetEntry:
         {
             "label": "genome",
             "aspect_urn": "urn:ivcap:aspect:00000000-0000-0000-0000-000000000001",
-            "role": "genome-fasta",
+            "role": "genome-reference",
             "original_source": {"source": "NCBI Datasets", "url": bundle.as_uri()},
         }
     )

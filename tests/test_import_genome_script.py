@@ -20,7 +20,7 @@ def test_import_genome_script_validates_conformant_file(tmp_path) -> None:
                     {
                         "label": "GCF-018294505-1-genomic-fai",
                         "artifact_urn": "urn:file:///tmp/GCF_018294505.1#GCF_018294505.1_IWGSC_CS_RefSeq_v2.1_genomic.fna.fai.gz",
-                        "role": "genome-fasta",
+                        "role": "genome-reference-index",
                         "original_source": {
                             "source": "NCBI Datasets",
                             "url": "https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_018294505.1/download?include_annotation_type=GENOME_GFF",
@@ -99,6 +99,7 @@ def test_import_genome_script_validates_example(tmp_path) -> None:
         assert len(payload["entries"]) == 4
         entries = {entry["label"]: entry for entry in payload["entries"]}
         gff_entry = entries["GCF-018294505-1-genomic-gff3"]
+        assert gff_entry["role"] == json.loads(dataset.read_text())["entries"][0]["role"]
         assert gff_entry["original_source"]["source"] == "NCBI Datasets"
         assert gff_entry["original_source"]["url"].endswith("/download?include_annotation_type=GENOME_GFF")
         assert gff_entry["original_source"]["ncbi:accession"] == "GCF_018294505.1"
@@ -108,20 +109,22 @@ def test_import_genome_script_validates_example(tmp_path) -> None:
         assert gff_entry["content_encoding"] == "gzip"
         assert gff_entry["title"] == "Bread wheat (Chinese Spring) genome, IWGSC RefSeq v2.1, GFF3"
         fasta_entry = entries["GCF-018294505-1-genomic-fna"]
+        assert fasta_entry["role"] == json.loads(dataset.read_text())["entries"][1]["role"]
         assert fasta_entry["original_source"]["source"] == "NCBI Datasets"
         assert fasta_entry["original_source"]["url"].endswith("/download?include_annotation_type=GENOME_FASTA")
-        assert fasta_entry["role"] == "compressed-reference-genome"
+        assert fasta_entry["role"] == "genome-reference"
         assert fasta_entry["type"] == "reference-fasta-gzip"
         assert fasta_entry["content_type"] == "chemical/seq-na-fasta"
         assert fasta_entry["content_encoding"] == "gzip"
         assert fasta_entry["title"] == "Bread wheat (Chinese Spring) genome, IWGSC RefSeq v2.1, FASTA"
         index_entry = entries["GCF-018294505-1-genomic-fna-fai"]
-        assert index_entry["role"] == "compressed-fasta-index"
+        assert index_entry["role"] == "genome-reference-index"
         assert index_entry["type"] == "fasta-index-gzip"
         assert index_entry["content_encoding"] == "gzip"
-        assert index_entry["metadata"]["reference_label"] == fasta_entry["label"]
+        assert index_entry["metadata"]["reference-genome"] == fasta_entry["label"]
         report_entry = entries["GCF-018294505-1-genomic-report"]
         assert report_entry["title"] == "Bread wheat (Chinese Spring) genome, IWGSC RefSeq v2.1, report"
+        assert report_entry["role"] == json.loads(dataset.read_text())["entries"][2]["role"]
         assert report_entry["content_type"] == "application/json"
         assert report_entry.get("content_encoding") is None
         assert "artifact_urn" not in report_entry
@@ -192,6 +195,9 @@ def test_import_genome_stores_dataset_and_report_aspects_under_same_entity(tmp_p
     assert "entity" not in output
     assert "label" not in output
     assert len(output["entries"]) == 4
+    input_roles = {item["label"]: item["role"] for item in json.loads(dataset.read_text())["entries"]}
+    assert all(item["role"] == input_roles[item["label"]] for item in output["entries"] if item["label"] in input_roles)
+    assert next(item for item in output["entries"] if item["label"].endswith("-fai"))["role"] == "genome-reference-index"
     report_entry = next(entry for entry in output["entries"] if entry["role"] == "genome-report")
     assert "artifact_urn" not in report_entry
     records = [json.loads(path.read_text()) for path in (tmp_path / "ivcap" / "aspects").glob("*.json")]
@@ -233,7 +239,7 @@ def test_import_genome_rejects_entity_different_from_report_accession(tmp_path) 
 def test_import_genome_ncbi_source_requires_accession(tmp_path) -> None:
     root = Path(__file__).resolve().parents[1]
     dataset = tmp_path / "dataset.json"
-    dataset.write_text(json.dumps({"entries": [{"label": "missing-accession", "role": "genome-gff", "original_source": {"download_mathod": "ncbi-datasets"}}]}))
+    dataset.write_text(json.dumps({"entries": [{"label": "missing-accession", "role": "genome-annotation", "original_source": {"download_mathod": "ncbi-datasets"}}]}))
     env = dict(os.environ)
     env["PYTHONPATH"] = f"{root / 'src'}:{env.get('PYTHONPATH', '')}".rstrip(":")
     env["IVCAP_LOCAL_DIR"] = str(tmp_path / "ivcap")
@@ -318,7 +324,7 @@ def test_import_genome_script_reports_user_error_without_traceback(tmp_path) -> 
                 "entries": [
                     {
                         "label": "broken-entry",
-                        "role": "genome-fasta",
+                        "role": "genome-reference",
                         "original_source": {
                             "source": "NCBI Datasets",
                                 "url": "https://example.invalid/bundle.zip",

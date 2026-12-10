@@ -3,7 +3,9 @@
 > For coding agents using or changing this repository. Human-facing task guides
 > start in [docs/README.md](docs/README.md); the root [README.md](README.md)
 > covers installation. For generic dataset and IVCAP platform APIs, consult the
-> sibling `../ivcap-client-sdk-python` project instead of inventing wrappers here.
+> [IVCAP Client SDK documentation](https://ivcap-works.github.io/ivcap-client-sdk-python/)
+> and [`ivcap_client` on PyPI](https://pypi.org/project/ivcap_client/)
+> (or the sibling `../ivcap-client-sdk-python` checkout) instead of inventing wrappers here.
 
 ## Scope and repository map
 
@@ -32,15 +34,24 @@
 | Summarize NCBI report | `GenomeAccession.from_ncbi_report(report)` (not `from_report`) |
 | Fetch report summary from NCBI | `GenomeAccession.for_ncbi_accession("GCF_000001735.4")` (network) |
 | Resolve service genome input | `with local_genome(jobCtxt, fasta_urn, accession_urn) as (path, source): ...` |
+| Access files from a resolved dataset by role | `with ExitStack() as files: path, meta = files.enter_context(as_local_genomics_file(jobCtxt, dataset_urn, "genome-reference"))` (`meta` is a `DatasetEntry`) |
 
 `NCBI_DATASET_LOADER` is **not** a top-level export; import it from
 `ivcap_genomics.dataset_loader`. `DatasetAspect`, `DatasetEntry`, `IVCAP`, and
 `resolve_dataset` live in `ivcap_client` (some dataset types are re-exported by
 `ivcap_genomics`). The draft source field is spelled `download_mathod` in the
-client model. Preserve it. The NCBI import roles are `genome-fasta`,
-`genome-gff`, and `genome-report`; resolved roles differ, so use the resolved
-entry `type` or `GenomeDataset` selectors for consumers. FASTA imports add a
-separate compressed index entry, and reports become **aspects**, not artifacts.
+client model. Preserve it. The NCBI import roles are `genome-reference`,
+`genome-annotation`, and `genome-report`; these roles are preserved in the
+output. Consult `NCBI_IMPORT_ROLES` / `SUPPORTED_GENOME_ROLES` and
+`content_encoding`, not a compression prefix in a role. FASTA imports add a
+separate `genome-reference-index` entry whose `metadata["reference-genome"]`
+contains the FASTA entry label, and reports become **aspects**, not artifacts.
+`sequence-report` and `dataset-catalog` are selector conventions; they are not
+NCBI import handlers. Keep paths from `as_local_genomics_file` inside the
+`ExitStack`; `DATASET_DIR` selects an existing mounted `dataset_path`, while
+`SCRATCH_DIR` (or `/scratch`) caches materialized files. `CACHE_DIR` is for
+import-time downloads. See the sibling client SDK's
+`docs/docs/guides/datasets.md` for the generic dataset behavior.
 
 `entity` is a CLI draft-only top-level field: the script removes it before
 `resolve_dataset` and optionally attaches the finished dataset aspect to it.

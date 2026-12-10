@@ -6,7 +6,7 @@
     {
       "label": "GCF-018294505-1-genomic-gff3",
       "title": "Bread wheat (Chinese Spring) genome, IWGSC RefSeq v2.1, GFF3",
-      "role": "genome-gff",
+      "role": "genome-annotation",
       "original_source": {
         "download_mathod": "ncbi-datasets",
         "ncbi:accession": "GCF_018294505.1"
@@ -15,7 +15,7 @@
     {
       "label": "GCF-018294505-1-genomic-fna",
       "title": "Bread wheat (Chinese Spring) genome, IWGSC RefSeq v2.1, FASTA",
-      "role": "genome-fasta",
+      "role": "genome-reference",
       "original_source": {
         "download_mathod": "ncbi-datasets",
         "ncbi:accession": "GCF_018294505.1"

@@ -6,7 +6,7 @@
     {
       "label": "GCF-GCF-000001735-4-genomic-gff3",
       "title": "Arabidopsis thaliana genome, TAIR10.1, GFF3",
-      "role": "genome-gff",
+      "role": "genome-annotation",
       "original_source": {
         "download_mathod": "ncbi-datasets",
         "ncbi:accession": "GCF_000001735.4"
@@ -15,7 +15,7 @@
     {
       "label": "GCF-GCF-000001735-4-genomic-fna",
       "title": "Arabidopsis thaliana genome, TAIR10.1, FASTA",
-      "role": "genome-fasta",
+      "role": "genome-reference",
       "original_source": {
         "download_mathod": "ncbi-datasets",
         "ncbi:accession": "GCF_000001735.4"

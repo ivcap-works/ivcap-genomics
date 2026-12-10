@@ -25,6 +25,9 @@ def _prepare_ncbi_source(source: dict[str, Any], role: str | None) -> dict[str, 
     if method in {"ncbi-datasets", "ncbi-report"}:
         if not role:
             raise ValueError("NCBI entry requires a role to construct its source URL")
+        if role not in NCBIDownloader.role_handlers():
+            allowed = ", ".join(sorted(NCBIDownloader.role_handlers()))
+            raise ValueError(f"unsupported NCBI role {role!r}; supported import roles: {allowed}")
         accession = source.get("ncbi:accession")
         if not isinstance(accession, str) or not accession.strip():
             if not source.get("url"):

@@ -5,15 +5,24 @@ handling, and assembly summaries. Start with the root [README](../README.md) for
 installation and a quick example. The published site starts at
 [`docs/index.md`](docs/index.md).
 
+> **Coding agents:** Read the repository's [AGENTS.md](../AGENTS.md) first.
+> It is the authoritative agent reference; the published
+> [agent guide](docs/agent.md) is a short summary.
+
 | Task | Guide |
 | --- | --- |
 | Import an NCBI assembly into local IVCAP storage | [Importing genomes](docs/importing-genomes.md) |
 | Select, materialize, and inspect an existing genome | [Using genomes](docs/using-genomes.md) |
 | Work on this codebase with a coding agent | [AGENTS.md](../AGENTS.md) |
 
-Generic `DatasetAspect`, `DatasetEntry`, `DatasetCollection`, `resolve_dataset`,
-and `IVCAP` behavior belongs to the sibling `ivcap-client-sdk-python` project;
-its dataset guide is the reference for non-genome datasets.
+The [Using genomes](docs/using-genomes.md) guide includes the dataset concepts
+needed to access genome files. For deeper details about generic
+`DatasetAspect`, `DatasetEntry`, `DatasetCollection`, `resolve_dataset`, and
+`IVCAP` behavior, see the
+[IVCAP Client SDK documentation](https://ivcap-works.github.io/ivcap-client-sdk-python/)
+and [`ivcap_client` on PyPI](https://pypi.org/project/ivcap_client/).
+In a sibling checkout, its dataset guide is
+`../ivcap-client-sdk-python/docs/docs/guides/datasets.md`.
 
 ## Build locally
 

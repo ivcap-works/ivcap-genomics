@@ -7,14 +7,14 @@ from pathlib import Path
 import pytest
 from ivcap_client import OriginalSource
 
-from ivcap_genomics import NCBIDownloader
+from ivcap_genomics import NCBI_IMPORT_ROLES, SUPPORTED_GENOME_ROLES, NCBIDownloader
 
 
 @pytest.mark.parametrize(
     ("role", "expected_suffix"),
     [
-        ("genome-fasta", "/download?include_annotation_type=GENOME_FASTA"),
-        ("genome-gff", "/download?include_annotation_type=GENOME_GFF"),
+        ("genome-reference", "/download?include_annotation_type=GENOME_FASTA"),
+        ("genome-annotation", "/download?include_annotation_type=GENOME_GFF"),
         ("genome-report", "/dataset_report"),
     ],
 )
@@ -35,11 +35,22 @@ def test_ncbi_source_url_escapes_accession_and_rejects_unregistered_role() -> No
         NCBIDownloader.source_url("GCF_018294505.1", "unknown-role")
 
 
+def test_canonical_roles_match_handlers_and_both_examples() -> None:
+    assert NCBI_IMPORT_ROLES == NCBIDownloader.role_handlers().keys()
+    assert NCBI_IMPORT_ROLES <= SUPPORTED_GENOME_ROLES
+    assert "genome-reference-index" in SUPPORTED_GENOME_ROLES
+    assert all(not role.startswith("compressed-") for role in SUPPORTED_GENOME_ROLES)
+    root = Path(__file__).resolve().parents[1] / "examples"
+    for name in ("GCF-000001735.4.json", "GCF-018294505-1.json"):
+        draft = json.loads((root / name).read_text())
+        assert {item["role"] for item in draft["entries"]} == NCBI_IMPORT_ROLES
+
+
 def test_original_source_roundtrips_ncbi_accession_alias() -> None:
     source = OriginalSource.model_validate(
         {
             "source": "NCBI Datasets",
-            "url": NCBIDownloader.source_url("GCF_018294505.1", "genome-gff"),
+            "url": NCBIDownloader.source_url("GCF_018294505.1", "genome-annotation"),
             "download_mathod": "ncbi-datasets",
             "ncbi:accession": "GCF_018294505.1",
         }
@@ -74,7 +85,7 @@ def test_import_ncbi_source_keeps_explicit_url(tmp_path: Path) -> None:
     assert json.loads(result.stdout)["entries"][0]["original_source"]["url"] == "https://example.org/my-report"
 
 
-@pytest.mark.parametrize("role", [None, "unknown-role"])
+@pytest.mark.parametrize("role", [None, "unknown-role", "genome-fasta", "genome-gff", "reference-genome", "compressed-reference-genome"])
 def test_import_ncbi_source_requires_supported_role(tmp_path: Path, role: str | None) -> None:
     root = Path(__file__).resolve().parents[1]
     dataset = tmp_path / "dataset.json"
@@ -108,5 +119,7 @@ def test_import_ncbi_source_requires_supported_role(tmp_path: Path, role: str | 
 
     assert result.returncode == 1
     assert "FAILED:" in result.stderr
-    assert "role" in result.stderr
+    if role:
+        assert "genome-reference" in result.stderr
+        assert "genome-annotation" in result.stderr
     assert "Traceback" not in result.stderr

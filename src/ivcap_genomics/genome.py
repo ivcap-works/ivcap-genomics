@@ -12,12 +12,19 @@ from pathlib import Path
 from ivcap_client import DatasetCollection, DatasetEntry
 
 from .fasta import FastaInfo, check_fasta, inspect_fasta
+from .roles import (
+    DATASET_CATALOG,
+    GENOME_ANNOTATION,
+    GENOME_REFERENCE,
+    GENOME_REFERENCE_INDEX,
+    SEQUENCE_REPORT,
+)
 
 GENOME_FASTA_TYPES = {"reference-fasta", "reference-fasta-gzip"}
-GENOME_FASTA_ROLES = {"reference-genome", "compressed-reference-genome"}
-ANNOTATION_ROLES = {"genome-annotation"}
-SEQUENCE_REPORT_ROLES = {"sequence-report"}
-DATASET_CATALOG_ROLES = {"dataset-catalog"}
+GENOME_FASTA_ROLES = {GENOME_REFERENCE}
+ANNOTATION_ROLES = {GENOME_ANNOTATION}
+SEQUENCE_REPORT_ROLES = {SEQUENCE_REPORT}
+DATASET_CATALOG_ROLES = {DATASET_CATALOG}
 
 
 @dataclass(frozen=True)
@@ -87,7 +94,7 @@ class GenomeDataset:
         entry = self.primary_reference_fasta(prefer_uncompressed=prefer_uncompressed)
         path = self.collection.materialize(entry.label)
         for index in self.collection.list_entries():
-            if index.type not in {"fasta-index", "fasta-index-gzip"} or index.metadata.get("reference_label") != entry.label:
+            if index.role != GENOME_REFERENCE_INDEX or index.metadata.get("reference-genome") != entry.label:
                 continue
             source = self.collection.materialize(index.label)
             base = path.with_suffix("") if path.suffix == ".gz" else path

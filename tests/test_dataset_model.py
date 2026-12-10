@@ -290,7 +290,7 @@ def test_ncbi_downloader_extracts_reference_fasta_from_bundle(tmp_path) -> None:
             "label": "bundle-entry",
             "title": "Arabidopsis reference FASTA",
             "aspect_urn": "urn:ivcap:aspect:00000000-0000-0000-0000-000000000001",
-            "role": "genome-fasta",
+            "role": "genome-reference",
             "original_source": {
                 "source": "NCBI Datasets",
                 "url": bundle.resolve().as_uri(),
@@ -306,7 +306,7 @@ def test_ncbi_downloader_extracts_reference_fasta_from_bundle(tmp_path) -> None:
 
     assert replacement.artifact_urn is not None
     assert replacement.aspect_urn is None
-    assert replacement.role == "compressed-reference-genome"
+    assert replacement.role == "genome-reference"
     assert replacement.type == "reference-fasta-gzip"
     assert replacement.content_type == "chemical/seq-na-fasta"
     assert replacement.content_encoding == "gzip"
@@ -316,11 +316,11 @@ def test_ncbi_downloader_extracts_reference_fasta_from_bundle(tmp_path) -> None:
     with gzip.open(Path(artifact.as_local_file()), "rt") as fh:
         assert fh.read() == ">chr1\nACGT\n"
     assert index.label == "bundle-entry-fai"
-    assert index.role == "compressed-fasta-index"
+    assert index.role == "genome-reference-index"
     assert index.type == "fasta-index-gzip"
     assert index.content_type == "text/plain"
     assert index.content_encoding == "gzip"
-    assert index.metadata["reference_label"] == replacement.label
+    assert index.metadata["reference-genome"] == replacement.label
     assert ivcap.get_artifact(index.artifact_urn).name == artifact.name.removesuffix(".gz") + ".fai.gz"
     with gzip.open(Path(ivcap.get_artifact(index.artifact_urn).as_local_file()), "rt") as fh:
         assert fh.read() == "chr1\t4\t6\t4\t5\n"
@@ -344,7 +344,7 @@ def test_ncbi_downloader_preserves_already_gzipped_fasta(tmp_path) -> None:
         {
             "label": "compressed-entry",
             "aspect_urn": "urn:ivcap:aspect:00000000-0000-0000-0000-000000000001",
-            "role": "genome-fasta",
+            "role": "genome-reference",
             "original_source": {"source": "NCBI Datasets", "url": bundle.resolve().as_uri()},
         }
     )
@@ -381,7 +381,7 @@ def test_ncbi_downloader_reuses_cached_processed_entry(tmp_path) -> None:
         {
             "label": "bundle-entry",
             "aspect_urn": "urn:ivcap:aspect:00000000-0000-0000-0000-000000000001",
-            "role": "genome-fasta",
+            "role": "genome-reference",
             "original_source": {
                 "source": "NCBI Datasets",
                 "url": bundle.resolve().as_uri(),
@@ -402,8 +402,24 @@ def test_ncbi_downloader_reuses_cached_processed_entry(tmp_path) -> None:
     reused = reused_entries[0]
     assert reused.artifact_urn == replacement.artifact_urn
     assert reused.type == "reference-fasta-gzip"
+    assert reused.role == "genome-reference"
     assert reused.content_encoding == "gzip"
     assert reused_entries[1].artifact_urn == original[1].artifact_urn
+    assert reused_entries[1].role == "genome-reference-index"
+
+    # Even a manifest under the current key must not resurrect legacy roles.
+    data = json.loads(manifests[0].read_text())
+    data[0]["role"] = "compressed-reference-genome"
+    data[1]["role"] = "compressed-fasta-index"
+    manifests[0].write_text(json.dumps(data))
+    refreshed = downloader.download(entry)
+    assert [item.role for item in refreshed] == ["genome-reference", "genome-reference-index"]
+    assert json.loads(manifests[0].read_text())[0]["role"] == "genome-reference"
+    data = json.loads(manifests[0].read_text())
+    data[1]["metadata"] = {"reference_label": entry.label}
+    manifests[0].write_text(json.dumps(data))
+    refreshed = downloader.download(entry)
+    assert refreshed[1].metadata == {"reference-genome": entry.label}
 
 
 def test_ncbi_downloader_invalidates_old_uncompressed_manifest(tmp_path) -> None:
@@ -425,7 +441,7 @@ def test_ncbi_downloader_invalidates_old_uncompressed_manifest(tmp_path) -> None
         {
             "label": "bundle-entry",
             "aspect_urn": "urn:ivcap:aspect:00000000-0000-0000-0000-000000000001",
-            "role": "genome-fasta",
+            "role": "genome-reference",
             "original_source": {"source": "NCBI Datasets", "url": bundle.resolve().as_uri()},
         }
     )
@@ -466,7 +482,7 @@ def test_ncbi_downloader_retries_corrupt_cached_bundle(tmp_path) -> None:
         {
             "label": "bundle-entry",
             "aspect_urn": "urn:ivcap:aspect:00000000-0000-0000-0000-000000000001",
-            "role": "genome-fasta",
+            "role": "genome-reference",
             "original_source": {
                 "source": "NCBI Datasets",
                 "url": bundle.resolve().as_uri(),
@@ -504,7 +520,7 @@ def test_ncbi_downloader_extracts_genome_gff_from_bundle(tmp_path) -> None:
             "label": "bundle-gff",
             "title": "Arabidopsis genome annotation, GFF3",
             "aspect_urn": "urn:ivcap:aspect:00000000-0000-0000-0000-000000000001",
-            "role": "genome-gff",
+            "role": "genome-annotation",
             "original_source": {
                 "source": "NCBI Datasets",
                 "url": bundle.resolve().as_uri(),
@@ -563,7 +579,7 @@ def test_ncbi_downloader_rejects_unregistered_role(tmp_path) -> None:
         raise AssertionError("expected unknown role to fail")
     except ValueError as exc:
         assert "no registered handler" in str(exc)
-        assert "genome-fasta" in str(exc)
+        assert "genome-reference" in str(exc)
 
 
 def test_ncbi_downloader_accepts_custom_role_registration(tmp_path) -> None:
@@ -620,7 +636,7 @@ def test_genome_collection_lists_and_filters_entries() -> None:
 
     assert len(collection.list_entries()) == 9
     assert "genomic-gff" in collection.list_labels()
-    assert len(collection.list_by_role("reference-genome")) == 1
+    assert len(collection.list_by_role("genome-reference")) == 2
     assert len(collection.list_by_type("jsonl")) == 2
 
 
@@ -631,9 +647,12 @@ def test_genome_collection_variants_group_compressed_and_uncompressed_reference(
     dataset = DatasetAspect.model_validate(record["content"])
     collection = DatasetCollection(dataset, IVCAP.local(base_dir=root / "ivcap-artifacts"))
 
-    variants = collection.list_variants("reference-genome")
+    variants = collection.list_variants("genome-reference")
     labels = {entry.label for entry in variants}
-    assert labels == {"GCF-018294505-1-IWGSC-CS-RefSeq-v2-1-genomic-fna"}
+    assert labels == {
+        "GCF-018294505-1-IWGSC-CS-RefSeq-v2-1-genomic-fna",
+        "GCF-018294505-1-IWGSC-CS-RefSeq-v2-1-genomic-fna-gz",
+    }
 
 
 def test_genome_collection_materialize_uses_scratch_cache_for_local_artifact(tmp_path) -> None:
@@ -909,7 +928,7 @@ def test_genome_dataset_materialize_primary_reference_prefers_uncompressed() -> 
                         "label": "ref-fasta",
                         "artifact_urn": plain_artifact.id,
                         "content_type": "chemical/seq-na-fasta",
-                        "role": "reference-genome",
+                        "role": "genome-reference",
                         "type": "reference-fasta",
                     },
                     {
@@ -917,7 +936,7 @@ def test_genome_dataset_materialize_primary_reference_prefers_uncompressed() -> 
                         "artifact_urn": gz_artifact.id,
                         "content_type": "chemical/seq-na-fasta",
                         "content_encoding": "gzip",
-                        "role": "compressed-reference-genome",
+                        "role": "genome-reference",
                         "type": "reference-fasta-gzip",
                     },
                 ],
@@ -965,7 +984,7 @@ def test_genome_dataset_inspect_and_validate_reference_fasta() -> None:
                         "label": "ref-fasta",
                         "artifact_urn": plain_artifact.id,
                         "content_type": "chemical/seq-na-fasta",
-                        "role": "reference-genome",
+                        "role": "genome-reference",
                         "type": "reference-fasta",
                     }
                 ],
@@ -1071,7 +1090,7 @@ def test_local_genome_emits_load_event_for_dataset_entity_resolution(tmp_path, m
             "$schema": "urn:ivcap:schema:dataset.1",
             "entries": [{
                 "label": "reference",
-                "role": "compressed-reference-genome",
+                "role": "genome-reference",
                 "type": "reference-fasta-gzip",
                 "artifact_urn": f"urn:{fasta.as_uri()}",
                 "dataset_path": fasta.name,

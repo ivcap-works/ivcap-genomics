@@ -33,10 +33,28 @@ from .fasta import (
 )
 from .genome import GenomeDataset, GenomeMaterialized
 from .genome_accession import GenomeAccession
-from .inputs import local_genome
+from .inputs import as_local_genomics_file, local_genome
 from .ncbi import NCBIDownloader
+from .roles import (
+    DATASET_CATALOG,
+    GENOME_ANNOTATION,
+    GENOME_REFERENCE,
+    GENOME_REFERENCE_INDEX,
+    GENOME_REPORT,
+    NCBI_IMPORT_ROLES,
+    SEQUENCE_REPORT,
+    SUPPORTED_GENOME_ROLES,
+)
 
 __all__ = [
+    "DATASET_CATALOG",
+    "GENOME_REFERENCE_INDEX",
+    "GENOME_ANNOTATION",
+    "GENOME_REPORT",
+    "NCBI_IMPORT_ROLES",
+    "GENOME_REFERENCE",
+    "SEQUENCE_REPORT",
+    "SUPPORTED_GENOME_ROLES",
     "CacheHandle",
     "DatasetAspect",
     "DatasetEntry",
@@ -54,6 +72,7 @@ __all__ = [
     "NcbiMember",
     "OriginalSource",
     "ScratchCache",
+    "as_local_genomics_file",
     "build_fai",
     "check_genome",
     "check_fasta",
