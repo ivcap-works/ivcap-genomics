@@ -1,0 +1,105 @@
+{
+  "id": "urn:ivcap:aspect:00000000-0000-0000-0000-000000000001",
+  "schema": "urn:ivcap:schema:dataset.1",
+  "content": {
+    "$schema": "urn:ivcap:schema:dataset.1",
+    "label": "sample-local-genome-artifacts-aspect-for-GCF-018294505-1",
+    "title": "Sample local genome artifacts aspect for GCF_018294505.1",
+    "entries": [
+      {
+        "type": "reference-fasta",
+        "role": "reference-genome",
+        "title": "GCF_018294505.1_IWGSC_CS_RefSeq_v2.1_genomic.fna",
+        "content_type": "chemical/seq-na-fasta",
+        "artifact_urn": "urn:file:///tmp/ivcap-genomics-test-fixture",
+        "label": "GCF-018294505-1-IWGSC-CS-RefSeq-v2-1-genomic-fna",
+        "original_source": "urn:ivcap:artifact:4f762e94-7c2e-49ec-b7cd-637e0bd33842",
+        "copied_at": "2026-12-04T06:15:18.998062+00:00"
+      },
+      {
+        "type": "fasta-index",
+        "role": "fasta-index",
+        "title": "GCF_018294505.1_IWGSC_CS_RefSeq_v2.1_genomic.fna.fai",
+        "content_type": "text/plain",
+        "artifact_urn": "urn:file:///tmp/ivcap-genomics-test-fixture",
+        "label": "GCF-018294505-1-IWGSC-CS-RefSeq-v2-1-genomic-fna-fai",
+        "original_source": "urn:ivcap:artifact:4f762e94-7c2e-49ec-b7cd-637e0bd33842",
+        "copied_at": "2026-12-04T06:15:18.998062+00:00"
+      },
+      {
+        "type": "fasta-index-gzip",
+        "role": "compressed-fasta-index",
+        "title": "GCF_018294505.1_IWGSC_CS_RefSeq_v2.1_genomic.fna.fai.gz",
+        "content_encoding": "gzip",
+        "content_type": "text/plain",
+        "artifact_urn": "urn:file:///tmp/ivcap-genomics-test-fixture",
+        "label": "GCF-018294505-1-IWGSC-CS-RefSeq-v2-1-genomic-fna-fai-gz",
+        "original_source": "urn:ivcap:artifact:4f762e94-7c2e-49ec-b7cd-637e0bd33842",
+        "copied_at": "2026-12-04T06:15:18.998062+00:00"
+      },
+      {
+        "type": "reference-fasta-gzip",
+        "role": "compressed-reference-genome",
+        "title": "GCF_018294505.1_IWGSC_CS_RefSeq_v2.1_genomic.fna.gz",
+        "content_encoding": "gzip",
+        "content_type": "chemical/seq-na-fasta",
+        "artifact_urn": "urn:file:///tmp/ivcap-genomics-test-fixture",
+        "label": "GCF-018294505-1-IWGSC-CS-RefSeq-v2-1-genomic-fna-gz",
+        "original_source": "urn:ivcap:artifact:4f762e94-7c2e-49ec-b7cd-637e0bd33842",
+        "copied_at": "2026-12-04T06:15:18.998062+00:00"
+      },
+      {
+        "type": "readme",
+        "role": "documentation",
+        "title": "README.md",
+        "content_type": "text/markdown",
+        "artifact_urn": "urn:file:///tmp/ivcap-genomics-test-fixture",
+        "label": "README-md",
+        "original_source": "urn:ivcap:artifact:4f762e94-7c2e-49ec-b7cd-637e0bd33842",
+        "copied_at": "2026-12-04T06:15:18.998062+00:00"
+      },
+      {
+        "type": "jsonl",
+        "role": "assembly-report",
+        "title": "assembly_data_report.jsonl",
+        "content_type": "application/x-ndjson",
+        "artifact_urn": "urn:file:///tmp/ivcap-genomics-test-fixture",
+        "label": "assembly-data-report-jsonl",
+        "original_source": "urn:ivcap:artifact:4f762e94-7c2e-49ec-b7cd-637e0bd33842",
+        "copied_at": "2026-12-04T06:15:18.998062+00:00"
+      },
+      {
+        "type": "json",
+        "role": "dataset-catalog",
+        "title": "dataset_catalog.json",
+        "content_type": "application/json",
+        "artifact_urn": "urn:file:///tmp/ivcap-genomics-test-fixture",
+        "label": "dataset-catalog-json",
+        "original_source": "urn:ivcap:artifact:4f762e94-7c2e-49ec-b7cd-637e0bd33842",
+        "copied_at": "2026-12-04T06:15:18.998062+00:00"
+      },
+      {
+        "type": "gff",
+        "role": "genome-annotation",
+        "title": "genomic.gff",
+        "content_type": "text/plain",
+        "artifact_urn": "urn:file:///tmp/ivcap-genomics-test-fixture",
+        "label": "genomic-gff",
+        "original_source": "urn:ivcap:artifact:4f762e94-7c2e-49ec-b7cd-637e0bd33842",
+        "copied_at": "2026-12-04T06:15:18.998062+00:00"
+      },
+      {
+        "type": "jsonl",
+        "role": "sequence-report",
+        "title": "sequence_report.jsonl",
+        "content_type": "application/x-ndjson",
+        "artifact_urn": "urn:file:///tmp/ivcap-genomics-test-fixture",
+        "label": "sequence-report-jsonl",
+        "original_source": "urn:ivcap:artifact:4f762e94-7c2e-49ec-b7cd-637e0bd33842",
+        "copied_at": "2026-12-04T06:15:18.998062+00:00"
+      }
+    ]
+  },
+  "valid_from": "2026-12-04T06:15:18.998062+00:00",
+  "valid_to": null
+}

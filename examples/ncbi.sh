@@ -1,0 +1,1 @@
+curl "https://api.ncbi.nlm.nih.gov/datasets/v2/genome/accession/GCF_018294505.1/download?include_annotation_type=GENOME_GFF -o /tmp/x.gff

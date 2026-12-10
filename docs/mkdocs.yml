@@ -1,0 +1,16 @@
+site_name: IVCAP Genomics (Python)
+site_description: Genome datasets, NCBI imports, and FASTA utilities for IVCAP
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+
+nav:
+  - Home: index.md
+  - Importing genomes: importing-genomes.md
+  - Using genomes: using-genomes.md
+  - Agent guide: agent.md

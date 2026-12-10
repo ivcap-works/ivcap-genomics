@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+*.egg-info/
+build/
+dist/
+docs/site/
+examples/cache/
+examples/ivcap-artifacts/
+ivcap-artifacts/
+.tmp-*

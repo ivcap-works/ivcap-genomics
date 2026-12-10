@@ -1,0 +1,66 @@
+# AGENTS.md — ivcap-genomics
+
+> For coding agents using or changing this repository. Human-facing task guides
+> start in [docs/README.md](docs/README.md); the root [README.md](README.md)
+> covers installation. For generic dataset and IVCAP platform APIs, consult the
+> sibling `../ivcap-client-sdk-python` project instead of inventing wrappers here.
+
+## Scope and repository map
+
+- Python `>=3.11,<4`, Poetry, Pydantic v2. Install with `poetry install`.
+- `src/ivcap_genomics/__init__.py`: public exports (including some re-exports
+  from `ivcap_client`). Do not duplicate generic dataset models.
+- `src/ivcap_genomics/dataset_loader.py`: NCBI loader and source URL preparation.
+- `src/ivcap_genomics/ncbi.py`: role handlers and `NCBIDownloader` for draft
+  imports. `scripts/import-genome.py` is the local CLI.
+- `src/ivcap_genomics/genome.py`: `GenomeDataset` selectors and materialization.
+- `src/ivcap_genomics/fasta.py`: indexing, inspection, and safety checks.
+- `src/ivcap_genomics/genome_accession.py`: concise Pydantic report summary.
+- `src/ivcap_genomics/inputs.py`: `local_genome` context manager for service jobs.
+- `tests/`: unit tests; `examples/`: NCBI draft JSON files (network needed to import).
+
+## Correct API choices
+
+| Goal | Use |
+| --- | --- |
+| Resolve NCBI draft | `ivcap_client.resolve_dataset(draft, ivcap, loaders=[NCBI_DATASET_LOADER])` from `ivcap_genomics.dataset_loader` |
+| Import from CLI | `poetry run python scripts/import-genome.py examples/GCF-000001735.4.json` (network + local writes) |
+| Read resolved metadata | `ivcap_client.DatasetAspect.model_validate(payload)` and `DatasetCollection(dataset, ivcap)` |
+| Select genome FASTA | `GenomeDataset(collection).primary_reference_fasta()` or `.materialize_reference_fasta()` |
+| Inspect / validate FASTA | `inspect_fasta(path, source)` then `check_fasta(info, max_bytes=..., allow_iupac=...)` |
+| Build index | `build_fai(Path("reference.fna"))` on uncompressed FASTA |
+| Summarize NCBI report | `GenomeAccession.from_ncbi_report(report)` (not `from_report`) |
+| Fetch report summary from NCBI | `GenomeAccession.for_ncbi_accession("GCF_000001735.4")` (network) |
+| Resolve service genome input | `with local_genome(jobCtxt, fasta_urn, accession_urn) as (path, source): ...` |
+
+`NCBI_DATASET_LOADER` is **not** a top-level export; import it from
+`ivcap_genomics.dataset_loader`. `DatasetAspect`, `DatasetEntry`, `IVCAP`, and
+`resolve_dataset` live in `ivcap_client` (some dataset types are re-exported by
+`ivcap_genomics`). The draft source field is spelled `download_mathod` in the
+client model. Preserve it. The NCBI import roles are `genome-fasta`,
+`genome-gff`, and `genome-report`; resolved roles differ, so use the resolved
+entry `type` or `GenomeDataset` selectors for consumers. FASTA imports add a
+separate compressed index entry, and reports become **aspects**, not artifacts.
+
+`entity` is a CLI draft-only top-level field: the script removes it before
+`resolve_dataset` and optionally attaches the finished dataset aspect to it.
+Do not expect `resolve_dataset` alone to publish a dataset aspect. Report
+aspects are attached to `urn:sciansa:genome:<accession>`; when a draft has a
+report and an `entity`, they must match. Never treat a bare `GCF_...` string as
+`local_genome`'s `accession_urn`: that argument expects an IVCAP aspect/entity
+URN or an artifact URN. `fasta_urn` wins when both arguments are supplied.
+
+## Side effects and validation
+
+- `scripts/import-genome.py` and `resolve_dataset` may download large NCBI files
+  and write artifacts/aspects. Use mocks or small local fixtures in tests.
+- `CACHE_DIR` controls downloader caching; `NCBI_GZIP_LEVEL` (0–9, default 6)
+  controls NCBI file/index compression; `IVCAP_LOCAL_DIR` controls local storage
+  for the CLI. Scratch/cache behavior for consumers is in `ivcap_client`.
+- `build_fai` writes `<FASTA>.fai`; `inspect_fasta` writes an inspection cache;
+  `GenomeDataset.materialize_reference_fasta` can copy a matching index.
+- Run `make test` (pytest) and `make lint` (ruff) after changes. Tests must not
+  rely on live NCBI. If a new API is documented, verify its name/signature in
+  `src/` and add or update a test. Read [importing](docs/docs/importing-genomes.md)
+  and [using](docs/docs/using-genomes.md) for worked examples. Run
+  `make docs-image && make docs-build` after changing published docs.

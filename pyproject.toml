@@ -1,0 +1,42 @@
+[tool.poetry]
+name = "ivcap-genomics"
+version = "0.1.0"
+description = "Pydantic models and helpers for genome- and dataset-oriented metadata on IVCAP."
+authors = ["Max Ott <max.ott@csiro.au>"]
+readme = "README.md"
+packages = [{ include = "ivcap_genomics", from = "src" }]
+include = ["src/ivcap_genomics/py.typed"]
+
+[tool.poetry.dependencies]
+python = ">=3.11,<4.0"
+pydantic = ">=2.10,<3.0.0"
+ivcap-client = ">=0.47.30,<0.48.0"
+ivcap-lambda = ">=0.8.13,<0.9.0"
+ivcap-service = ">=0.7.7,<0.8.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^9.1.1"
+ruff = "^0.15.4"
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+exclude = ["build", "dist", ".git"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["build", "dist", ".git"]
+filterwarnings = [
+    'ignore:datetime\.datetime\.utcfromtimestamp\(\) is deprecated:DeprecationWarning:dateutil\.tz\.tz',
+]
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"

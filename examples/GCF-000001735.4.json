@@ -1,0 +1,34 @@
+{
+  "$schema": "urn:ivcap:schema:dataset.1",
+  "entity": "urn:sciansa:genome:GCF_000001735.4",
+  "title": "Arabidopsis thaliana genome, TAIR10.1",
+  "entries": [
+    {
+      "label": "GCF-GCF-000001735-4-genomic-gff3",
+      "title": "Arabidopsis thaliana genome, TAIR10.1, GFF3",
+      "role": "genome-gff",
+      "original_source": {
+        "download_mathod": "ncbi-datasets",
+        "ncbi:accession": "GCF_000001735.4"
+      }
+    },
+    {
+      "label": "GCF-GCF-000001735-4-genomic-fna",
+      "title": "Arabidopsis thaliana genome, TAIR10.1, FASTA",
+      "role": "genome-fasta",
+      "original_source": {
+        "download_mathod": "ncbi-datasets",
+        "ncbi:accession": "GCF_000001735.4"
+      }
+    },
+    {
+      "label": "GCF-GCF-000001735-4-genomic-report",
+      "title": "Arabidopsis thaliana genome, TAIR10.1, report",
+      "role": "genome-report",
+      "original_source": {
+        "download_mathod": "ncbi-report",
+        "ncbi:accession": "GCF_000001735.4"
+      }
+    }
+  ]
+}
