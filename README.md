@@ -111,6 +111,22 @@ Format/lint:
 make lint
 ```
 
+The code is licensed under the [BSD 3-Clause License](LICENSE). To add or
+refresh copyright headers on package source files, run `make add-license`.
+The template is `.license.tmpl`; contributors are listed in [AUTHORS.md](AUTHORS.md).
+
+To release a new version to PyPI, update `version` in `pyproject.toml`,
+configure Poetry with a PyPI token (for example, set
+`POETRY_PYPI_TOKEN_PYPI`), then run:
+
+```sh
+make publish
+```
+
+This builds fresh wheel and source distributions and uploads them to PyPI.
+Publishing is irreversible for a given version; run `make test` and `make lint`
+first. Use `make build` to create the distributions without uploading.
+
 Validate a dataset file:
 
 ```sh

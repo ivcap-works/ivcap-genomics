@@ -64,3 +64,9 @@ URN or an artifact URN. `fasta_urn` wins when both arguments are supplied.
   `src/` and add or update a test. Read [importing](docs/docs/importing-genomes.md)
   and [using](docs/docs/using-genomes.md) for worked examples. Run
   `make docs-image && make docs-build` after changing published docs.
+- `make build` creates fresh distributions locally. `make publish` builds and
+  uploads to PyPI; it requires credentials and must not be run just to test a
+  change. Set a new version in `pyproject.toml` before releasing.
+- `LICENSE` contains the BSD 3-Clause license, `.license.tmpl` defines source
+  headers, and `AUTHORS.md` names contributors. Run `make add-license` to
+  update headers in `src/ivcap_genomics/*.py` after adding package modules.

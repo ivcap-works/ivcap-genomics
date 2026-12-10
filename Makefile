@@ -1,7 +1,7 @@
 DOCS_IMAGE := ivcap-genomics-docs
 DOCS_DOCKER := docker run --rm -v "$(CURDIR):/project" -w /project/docs $(DOCS_IMAGE)
 
-.PHONY: test lint format docs-image docs-build docs-serve docs-clean help
+.PHONY: test lint format add-license build publish docs-image docs-build docs-serve docs-clean help
 
 ## test: run the unit tests
 test:
@@ -14,6 +14,18 @@ lint:
 ## format: run ruff format
 format:
 	poetry run ruff format src tests scripts
+
+## add-license: add/update BSD license headers on package Python sources
+add-license:
+	poetry run licenseheaders -t .license.tmpl -y $(shell date +%Y) -f src/ivcap_genomics/*.py
+
+## build: build fresh wheel and source distribution
+build:
+	poetry build --clean
+
+## publish: build and upload the package to PyPI (requires credentials)
+publish: build
+	poetry publish --no-interaction
 
 ## docs-image: build the MkDocs Docker image
 docs-image:
